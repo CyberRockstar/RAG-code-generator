@@ -693,7 +693,7 @@ import {
 
 export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
-  const [active, setActive] = useState("dashboard");
+  const [active, setActive] = useState(() => typeof window !== "undefined" && window.location.pathname === "/code" ? "generator" : "dashboard");
   const [dark, setDark] = useState(true);
 
   useEffect(() => {
@@ -750,4 +750,3 @@ export default function AppLayout() {
     </div>
   );
 }
-

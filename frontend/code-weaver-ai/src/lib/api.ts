@@ -7,9 +7,7 @@
 function resolveBaseUrl(): string {
   const explicit = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
   if (explicit) return explicit.replace(/\/+$/, "");
-  // In dev, use same-origin requests + Vite proxy (vite.config.ts → :7860).
-  if (import.meta.env.DEV) return "";
-  return "http://localhost:7860";
+  return "";
 }
 
 export const BASE_URL = resolveBaseUrl();

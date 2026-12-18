@@ -16,5 +16,9 @@ scratch
 weaviate_data
 .weaviate_meta.json
 test-results
-frontend
+frontend/code-weaver-ai/.git
+frontend/code-weaver-ai/.output
+frontend/code-weaver-ai/.tanstack
+frontend/code-weaver-ai/.wrangler
+frontend/code-weaver-ai/dist
 queries

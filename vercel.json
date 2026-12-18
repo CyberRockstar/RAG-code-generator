@@ -1,11 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "outputDirectory": "public",
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index"
-    }
+  "installCommand": "npm ci --prefix frontend/code-weaver-ai --include=dev --legacy-peer-deps",
+  "buildCommand": "cd frontend/code-weaver-ai && npm exec -- vite build --config vite.static.config.ts",
+  "outputDirectory": "frontend/code-weaver-ai/dist",
+  "functions": { "api/index.py": { "excludeFiles": "frontend/**" } },
+  "routes": [
+    { "src": "/code/?", "methods": ["POST"], "dest": "/api/index" },
+    { "src": "/(?:api(?:/.*)?|delegate|history|code-history(?:/.*)?)", "dest": "/api/index" },
+    { "handle": "filesystem" },
+    { "src": "/(?:code/?)?", "dest": "/index.html" }
   ]
 }
