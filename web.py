@@ -498,6 +498,10 @@ def generate_code():
             cleaned, py_code = _extract_fenced_code(direct_answer)
             answer = direct_answer or answer
 
+        # Wandbox compiles the submitted Java source as prog.java.
+        if language.lower() == "java":
+            cleaned = re.sub(r"(?m)^(\s*)public\s+((?:(?:final|abstract|strictfp)\s+)*class\s+Main\b)", r"\1\2", cleaned)
+
         if not cleaned:
             return jsonify({
                 "error": "Model did not return any code content.",
