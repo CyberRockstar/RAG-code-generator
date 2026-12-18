@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workflow · RAG Platform</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/platform/theme.css" />
+</head>
+<body>
+  <div id="platform-nav-root"></div>
+  <main class="platform-main">
+    <h1 class="platform-page-title">Agent Workflow</h1>
+    <p class="platform-page-sub">Interactive RAG → Code generation pipeline flow</p>
+    <div class="glass-panel" style="max-width:320px;margin:0 auto">
+      <div class="workflow" id="workflow">
+        <div class="workflow-node" data-step="User Query">User Query</div>
+        <div class="workflow-arrow"></div>
+        <div class="workflow-node" data-step="Embedding">Embedding</div>
+        <div class="workflow-arrow"></div>
+        <div class="workflow-node" data-step="Retriever">Retriever</div>
+        <div class="workflow-arrow"></div>
+        <div class="workflow-node" data-step="Reranker">Reranker</div>
+        <div class="workflow-arrow"></div>
+        <div class="workflow-node" data-step="Context Builder">Context Builder</div>
+        <div class="workflow-arrow"></div>
+        <div class="workflow-node" data-step="Tool Calling">Tool Calling</div>
+        <div class="workflow-arrow"></div>
+        <div class="workflow-node" data-step="LLM">LLM</div>
+        <div class="workflow-arrow"></div>
+        <div class="workflow-node" data-step="Code Generator">Code Generator</div>
+        <div class="workflow-arrow"></div>
+        <div class="workflow-node" data-step="Final Response">Final Response</div>
+      </div>
+      <p id="workflowDetail" style="text-align:center;font-size:13px;color:var(--text-muted);margin-top:16px">Click a step to highlight</p>
+    </div>
+  </main>
+  <script src="/static/platform/theme.js"></script>
+  <script src="/static/platform/nav.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      PlatformNav.mount('platform-nav-root', '/workflow');
+      document.querySelectorAll('.workflow-node').forEach((node) => {
+        node.addEventListener('click', () => {
+          document.querySelectorAll('.workflow-node').forEach(n => n.classList.remove('active'));
+          node.classList.add('active');
+          document.getElementById('workflowDetail').textContent = 'Active: ' + node.dataset.step;
+        });
+      });
+      document.querySelector('.workflow-node')?.classList.add('active');
+    });
+  </script>
+</body>
+</html>

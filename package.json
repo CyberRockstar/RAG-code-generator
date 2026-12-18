@@ -1,0 +1,12 @@
+{
+  "name": "rag-agent-demo",
+  "version": "1.0.0",
+  "description": "RAG vs AI Agent demo with UI and tests",
+  "scripts": {
+    "ui": "powershell -NoProfile -ExecutionPolicy Bypass -File ./run-ui.ps1",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.46.0"
+  }
+}

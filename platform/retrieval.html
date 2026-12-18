@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Retrieval · RAG Platform</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/platform/theme.css" />
+</head>
+<body>
+  <div id="platform-nav-root"></div>
+  <main class="platform-main">
+    <h1 class="platform-page-title">RAG Retrieval Panel</h1>
+    <p class="platform-page-sub">Visualize retrieved chunks, similarity scores, and source documents from your latest session</p>
+    <div class="glass-panel">
+      <div class="filter-bar">
+        <input type="search" id="chunkSearch" placeholder="Search chunks…" />
+        <select id="scoreFilter"><option value="">All scores</option><option value="0.8">≥ 80%</option><option value="0.6">≥ 60%</option></select>
+      </div>
+      <div id="chunkList"></div>
+      <p id="tokenTotal" style="font-size:12px;color:var(--text-muted);margin-top:12px"></p>
+    </div>
+  </main>
+  <script src="/static/platform/theme.js"></script>
+  <script src="/static/platform/store.js"></script>
+  <script src="/static/platform/nav.js"></script>
+  <script src="/static/platform/chat-helpers.js"></script>
+  <script src="/static/platform/retrieval-panel.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      PlatformNav.mount('platform-nav-root', '/retrieval');
+      const session = PlatformStore.getLastSession();
+      let chunks = PlatformStore.getChunksFromSession(session);
+      function render() {
+        const q = document.getElementById('chunkSearch').value.toLowerCase();
+        const minScore = parseFloat(document.getElementById('scoreFilter').value) || 0;
+        const filtered = chunks.filter(c => c.score >= minScore && (!q || (c.source+c.text).toLowerCase().includes(q)));
+        PlatformRetrieval.renderChunks(document.getElementById('chunkList'), filtered, '');
+        const tokens = filtered.reduce((a,c) => a + (c.tokens||0), 0);
+        document.getElementById('tokenTotal').textContent = `Retrieved token count: ~${tokens} · ${filtered.length} chunk(s)`;
+      }
+      render();
+      document.getElementById('chunkSearch').addEventListener('input', render);
+      document.getElementById('scoreFilter').addEventListener('change', render);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tool Monitor · RAG Platform</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/platform/theme.css" />
+</head>
+<body>
+  <div id="platform-nav-root"></div>
+  <main class="platform-main">
+    <h1 class="platform-page-title">Tool Calling Monitor</h1>
+    <p class="platform-page-sub">Live pipeline execution timeline from your most recent query</p>
+    <div class="glass-panel">
+      <div id="timeline"></div>
+    </div>
+    <div class="glass-panel">
+      <h3>Session Log</h3>
+      <pre id="sessionLog" style="font-size:12px;overflow:auto;max-height:200px;color:var(--text-secondary)"></pre>
+    </div>
+  </main>
+  <script src="/static/platform/theme.js"></script>
+  <script src="/static/platform/store.js"></script>
+  <script src="/static/platform/nav.js"></script>
+  <script src="/static/platform/chat-helpers.js"></script>
+  <script src="/static/platform/retrieval-panel.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      PlatformNav.mount('platform-nav-root', '/monitor');
+      const session = PlatformStore.getLastSession();
+      const steps = PlatformStore.buildMonitorSteps(session);
+      PlatformRetrieval.mountTimeline('timeline', steps);
+      document.getElementById('sessionLog').textContent = session
+        ? JSON.stringify(session, null, 2)
+        : 'No session data. Submit a query in Chat (Context/Agent mode) to record pipeline steps.';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Knowledge Base · RAG Platform</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/platform/theme.css" />
+</head>
+<body>
+  <div id="platform-nav-root"></div>
+  <main class="platform-main">
+    <h1 class="platform-page-title">Knowledge Base</h1>
+    <p class="platform-page-sub">Documents indexed for RAG retrieval · add files to the <code>docs/</code> folder</p>
+    <div class="glass-panel">
+      <div class="kb-toolbar">
+        <input type="search" id="kbSearch" placeholder="Search files…" />
+        <select id="kbType"><option value="">All types</option><option value="md">Markdown</option><option value="txt">Text</option><option value="py">Python</option></select>
+        <button class="btn-platform" id="btnReindex" title="Re-index via Weaviate on next query">🔄 Reindex</button>
+      </div>
+      <table class="kb-table">
+        <thead><tr><th>Name</th><th>Type</th><th>Chunks</th><th>Status</th><th>Date</th><th></th></tr></thead>
+        <tbody id="kbBody"></tbody>
+      </table>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:12px">Manage source files in <code>docs/</code>. Reindex triggers on next vector retrieval.</p>
+    </div>
+  </main>
+  <script src="/static/platform/theme.js"></script>
+  <script src="/static/platform/store.js"></script>
+  <script src="/static/platform/nav.js"></script>
+  <script>
+    const DOCS = [
+      { name: 'sample.md', type: 'md', chunks: 4, status: 'Indexed', date: '2026-05-11' },
+      { name: 'operating-systems.md', type: 'md', chunks: 12, status: 'Indexed', date: '2026-05-20' },
+      { name: 'software_development_and_system_design.md', type: 'md', chunks: 18, status: 'Indexed', date: '2026-05-23' },
+      { name: 'CONTEXT_PIPELINE.md', type: 'md', chunks: 8, status: 'Indexed', date: '2026-05-23' },
+    ];
+    function renderKb() {
+      const q = document.getElementById('kbSearch').value.toLowerCase();
+      const t = document.getElementById('kbType').value;
+      const rows = DOCS.filter(d => (!t || d.type === t) && (!q || d.name.includes(q)));
+      document.getElementById('kbBody').innerHTML = rows.map(d => `
+        <tr>
+          <td><strong>${d.name}</strong></td>
+          <td><span class="kb-badge">${d.type}</span></td>
+          <td>${d.chunks}</td>
+          <td><span class="status-dot online"></span>${d.status}</td>
+          <td>${d.date}</td>
+          <td><button class="btn-platform" onclick="alert('Remove file from docs/ folder locally')">Delete</button></td>
+        </tr>`).join('') || '<tr><td colspan="6">No matches</td></tr>';
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      PlatformNav.mount('platform-nav-root', '/knowledge');
+      renderKb();
+      document.getElementById('kbSearch').addEventListener('input', renderKb);
+      document.getElementById('kbType').addEventListener('change', renderKb);
+      document.getElementById('btnReindex').addEventListener('click', () => {
+        localStorage.setItem('platform-reindex', Date.now());
+        alert('Reindex flagged. Next vector query will rebuild the index.');
+      });
+    });
+  </script>
+</body>
+</html>

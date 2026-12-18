@@ -1,0 +1,8 @@
+```python
+# rockstar.py
+def main():
+    print("Rockstar")
+
+if __name__ == "__main__":
+    main()
+```

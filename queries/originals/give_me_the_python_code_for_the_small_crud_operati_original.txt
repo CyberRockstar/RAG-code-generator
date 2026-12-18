@@ -1,0 +1,104 @@
+```python
+# backend.py
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+items = []
+
+@app.route('/items', methods=['GET'])
+def get_items():
+    return jsonify(items)
+
+@app.route('/items', methods=['POST'])
+def add_item():
+    item = request.json
+    items.append(item)
+    return jsonify(item), 201
+
+@app.route('/items/<int:item_id>', methods=['PUT'])
+def update_item(item_id):
+    item = request.json
+    items[item_id] = item
+    return jsonify(item)
+
+@app.route('/items/<int:item_id>', methods=['DELETE'])
+def delete_item(item_id):
+    del items[item_id]
+    return '', 204
+
+if __name__ == '__main__':
+    app.run(debug=True)
+```
+
+```python
+# frontend.py
+import requests
+import tkinter as tk
+from tkinter import messagebox, simpledialog
+
+class CRUDApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("CRUD App")
+        self.base_url = "http://127.0.0.1:5000/items"
+
+        self.create_widgets()
+
+    def create_widgets(self):
+        self.listbox = tk.Listbox(self.root, width=50)
+        self.listbox.pack(pady=10)
+
+        self.add_button = tk.Button(self.root, text="Add Item", command=self.add_item)
+        self.add_button.pack(pady=5)
+
+        self.update_button = tk.Button(self.root, text="Update Item", command=self.update_item)
+        self.update_button.pack(pady=5)
+
+        self.delete_button = tk.Button(self.root, text="Delete Item", command=self.delete_item)
+        self.delete_button.pack(pady=5)
+
+        self.refresh_button = tk.Button(self.root, text="Refresh List", command=self.refresh_list)
+        self.refresh_button.pack(pady=5)
+
+        self.refresh_list()
+
+    def refresh_list(self):
+        response = requests.get(self.base_url)
+        if response.status_code == 200:
+            self.listbox.delete(0, tk.END)
+            for item in response.json():
+                self.listbox.insert(tk.END, item['name'])
+
+    def add_item(self):
+        name = simpledialog.askstring("Input", "Enter item name:")
+        if name:
+            item = {'name': name}
+            response = requests.post(self.base_url, json=item)
+            if response.status_code == 201:
+                self.refresh_list()
+
+    def update_item(self):
+        selected_index = self.listbox.curselection()
+        if selected_index:
+            name = simpledialog.askstring("Input", "Enter new item name:")
+            if name:
+                item_id = selected_index[0]
+                item = {'name': name}
+                response = requests.put(f"{self.base_url}/{item_id}", json=item)
+                if response.status_code == 200:
+                    self.refresh_list()
+
+    def delete_item(self):
+        selected_index = self.listbox.curselection()
+        if selected_index:
+            item_id = selected_index[0]
+            response = requests.delete(f"{self.base_url}/{item_id}")
+            if response.status_code == 204:
+                self.refresh_list()
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = CRUDApp(root)
+    root.mainloop()
+```

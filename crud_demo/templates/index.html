@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Simple CRUD</title>
+    <style>
+        body {font-family: Arial, sans-serif; margin: 2rem;}
+        table {border-collapse: collapse; width: 100%;}
+        th, td {border: 1px solid #ccc; padding: 8px; text-align: left;}
+        th {background: #f4f4f4;}
+        input {padding: 4px 8px;}
+        button {padding: 6px 12px; cursor: pointer; margin-right: 4px;}
+    </style>
+</head>
+<body>
+    <h1>Items</h1>
+    <table id="itemsTable">
+        <thead>
+            <tr><th>ID</th><th>Name</th><th>Description</th><th>Actions</th></tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h2>Add New Item</h2>
+    <form id="addForm">
+        <input type="text" id="newName" placeholder="Name" required>
+        <input type="text" id="newDesc" placeholder="Description" required>
+        <button type="submit">Add</button>
+    </form>
+
+    <script>
+        const api = "/api/items";
+
+        async function loadItems() {
+            const resp = await fetch(api);
+            const data = await resp.json();
+            const tbody = document.querySelector("#itemsTable tbody");
+            tbody.innerHTML = "";
+            data.forEach(item => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${item.id}</td>
+                    <td><input value="${item.name}" data-id="${item.id}" class="name"></td>
+                    <td><input value="${item.desc}" data-id="${item.id}" class="desc"></td>
+                    <td>
+                        <button onclick="updateItem(${item.id})">Save</button>
+                        <button onclick="deleteItem(${item.id})">Delete</button>
+                    </td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function addItem(e) {
+            e.preventDefault();
+            const name = document.getElementById("newName").value;
+            const desc = document.getElementById("newDesc").value;
+            await fetch(api, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({name, desc})
+            });
+            document.getElementById("addForm").reset();
+            loadItems();
+        }
+
+        async function updateItem(id) {
+            const name = document.querySelector(`input.name[data-id='${id}']`).value;
+            const desc = document.querySelector(`input.desc[data-id='${id}']`).value;
+            await fetch(`${api}/${id}`, {
+                method: "PUT",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({name, desc})
+            });
+            loadItems();
+        }
+
+        async function deleteItem(id) {
+            await fetch(`${api}/${id}`, {method: "DELETE"});
+            loadItems();
+        }
+
+        document.getElementById("addForm").addEventListener("submit", addItem);
+        loadItems();
+    </script>
+</body>
+</html>

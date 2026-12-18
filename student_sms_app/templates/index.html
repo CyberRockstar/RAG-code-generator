@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --danger: #ef4444;
+            --success: #22c55e;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 2rem; min-height: 100vh; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+        h1 { font-size: 1.75rem; font-weight: 700; background: linear-gradient(90deg, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .search-bar { display: flex; gap: 10px; margin-bottom: 1.5rem; }
+        .search-bar input { flex: 1; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text); font-size: 0.95rem; }
+        .search-bar input:focus { outline: none; border-color: var(--primary); }
+
+        .layout { display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem; }
+        @media (max-width: 768px) { .layout { grid-template-columns: 1fr; } }
+
+        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; }
+        .card h2 { font-size: 1.25rem; margin-bottom: 1rem; color: #e2e8f0; }
+
+        form { display: flex; flex-direction: column; gap: 0.85rem; }
+        label { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
+        input, select { width: 100%; padding: 0.65rem 0.85rem; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.9rem; }
+        input:focus { outline: none; border-color: var(--primary); }
+
+        .btn { padding: 0.65rem 1.25rem; border-radius: 6px; font-weight: 600; border: none; cursor: pointer; transition: all 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-danger { background: var(--danger); color: white; padding: 0.4rem 0.75rem; font-size: 0.8rem; }
+        .btn-edit { background: #3b82f6; color: white; padding: 0.4rem 0.75rem; font-size: 0.8rem; margin-right: 4px; }
+
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+        th, td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+        th { background: #0f172a; color: var(--text-muted); font-weight: 600; }
+        tr:hover { background: rgba(255,255,255,0.02); }
+
+        .badge { background: #312e81; color: #a5b4fc; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+        .alert { padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9rem; display: none; }
+        .alert-success { background: rgba(34, 197, 94, 0.15); border: 1px solid var(--success); color: #4ade80; }
+        .alert-error { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--danger); color: #f87171; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🎓 Student Management System</h1>
+        <span class="badge">Running on localhost:5001</span>
+    </header>
+
+    <div id="alertBox" class="alert"></div>
+
+    <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="🔍 Search student by ID, Name, Email, Dept..." onkeyup="loadStudents()">
+    </div>
+
+    <div class="layout">
+        <!-- Form Section -->
+        <div class="card">
+            <h2 id="formTitle">➕ Add New Student</h2>
+            <form id="studentForm">
+                <div>
+                    <label>Student ID</label>
+                    <input type="text" id="student_id" placeholder="e.g. S103" required>
+                </div>
+                <div>
+                    <label>Full Name</label>
+                    <input type="text" id="name" placeholder="e.g. John Doe" required>
+                </div>
+                <div>
+                    <label>Email Address</label>
+                    <input type="email" id="email" placeholder="e.g. john@univ.edu" required>
+                </div>
+                <div>
+                    <label>Department</label>
+                    <input type="text" id="department" placeholder="e.g. Computer Science" required>
+                </div>
+                <div>
+                    <label>Year</label>
+                    <select id="year" required>
+                        <option value="1st Year">1st Year</option>
+                        <option value="2nd Year">2nd Year</option>
+                        <option value="3rd Year">3rd Year</option>
+                        <option value="4th Year">4th Year</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Phone Number</label>
+                    <input type="text" id="phone_number" placeholder="e.g. +1-555-0199" required>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;" id="submitBtn">Save Student</button>
+                    <button type="button" class="btn" style="background: var(--border); color: white; display: none;" id="cancelBtn" onclick="resetForm()">Cancel</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Student Table -->
+        <div class="card" style="overflow-x: auto;">
+            <h2>📋 Registered Students</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Dept / Year</th>
+                        <th>Contact</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="studentTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = "/api/students";
+    let isEditing = false;
+
+    function showAlert(msg, isSuccess = true) {
+        const box = document.getElementById("alertBox");
+        box.className = `alert ${isSuccess ? 'alert-success' : 'alert-error'}`;
+        box.innerText = msg;
+        box.style.display = "block";
+        setTimeout(() => { box.style.display = "none"; }, 3000);
+    }
+
+    async function loadStudents() {
+        const query = document.getElementById("searchInput").value;
+        const resp = await fetch(`${API_URL}?query=${encodeURIComponent(query)}`);
+        const students = await resp.json();
+        const tbody = document.getElementById("studentTableBody");
+        tbody.innerHTML = "";
+
+        if (students.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No students found</td></tr>`;
+            return;
+        }
+
+        students.forEach(s => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td><strong>${s.student_id}</strong></td>
+                <td>
+                    <div><strong>${s.name}</strong></div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">${s.email}</div>
+                </td>
+                <td>
+                    <div>${s.department}</div>
+                    <span class="badge">${s.year}</span>
+                </td>
+                <td style="font-size: 0.85rem;">${s.phone_number}</td>
+                <td>
+                    <button class="btn btn-edit" onclick="editStudent('${s.student_id}')">Edit</button>
+                    <button class="btn btn-danger" onclick="deleteStudent('${s.student_id}')">Delete</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    document.getElementById("studentForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const student_id = document.getElementById("student_id").value.trim();
+        const payload = {
+            student_id: student_id,
+            name: document.getElementById("name").value.trim(),
+            email: document.getElementById("email").value.trim(),
+            department: document.getElementById("department").value.trim(),
+            year: document.getElementById("year").value,
+            phone_number: document.getElementById("phone_number").value.trim(),
+        };
+
+        let method = "POST";
+        let url = API_URL;
+        if (isEditing) {
+            method = "PUT";
+            url = `${API_URL}/${student_id}`;
+        }
+
+        const resp = await fetch(url, {
+            method: method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const resData = await resp.json();
+
+        if (resp.ok) {
+            showAlert(resData.message, true);
+            resetForm();
+            loadStudents();
+        } else {
+            showAlert(resData.error || "An error occurred", false);
+        }
+    };
+
+    async function editStudent(id) {
+        const resp = await fetch(`${API_URL}/${id}`);
+        const s = await resp.json();
+        if (!resp.ok) return;
+
+        document.getElementById("student_id").value = s.student_id;
+        document.getElementById("student_id").disabled = true;
+        document.getElementById("name").value = s.name;
+        document.getElementById("email").value = s.email;
+        document.getElementById("department").value = s.department;
+        document.getElementById("year").value = s.year;
+        document.getElementById("phone_number").value = s.phone_number;
+
+        isEditing = true;
+        document.getElementById("formTitle").innerText = "✏️ Edit Student";
+        document.getElementById("submitBtn").innerText = "Update Student";
+        document.getElementById("cancelBtn").style.display = "inline-block";
+    }
+
+    function resetForm() {
+        document.getElementById("studentForm").reset();
+        document.getElementById("student_id").disabled = false;
+        isEditing = false;
+        document.getElementById("formTitle").innerText = "➕ Add New Student";
+        document.getElementById("submitBtn").innerText = "Save Student";
+        document.getElementById("cancelBtn").style.display = "none";
+    }
+
+    async function deleteStudent(id) {
+        if (!confirm(`Are you sure you want to delete student ${id}?`)) return;
+        const resp = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+        const data = await resp.json();
+        if (resp.ok) {
+            showAlert(data.message, true);
+            loadStudents();
+        } else {
+            showAlert(data.error, false);
+        }
+    }
+
+    loadStudents();
+</script>
+
+</body>
+</html>

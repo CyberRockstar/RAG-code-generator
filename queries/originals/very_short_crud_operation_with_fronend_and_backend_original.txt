@@ -1,0 +1,144 @@
+```python
+# app.py
+from flask import Flask, jsonify, request, render_template, send_from_directory
+
+app = Flask(__name__, static_folder="static", template_folder="templates")
+
+# In‑memory data store
+items = [
+    {"id": 1, "name": "Item 1", "desc": "First item"},
+    {"id": 2, "name": "Item 2", "desc": "Second item"}
+]
+
+# ---------- Backend API ----------
+@app.route("/api/items", methods=["GET"])
+def get_items():
+    return jsonify(items)
+
+@app.route("/api/items", methods=["POST"])
+def create_item():
+    data = request.get_json()
+    new_id = max(item["id"] for item in items) + 1 if items else 1
+    new_item = {"id": new_id, "name": data["name"], "desc": data["desc"]}
+    items.append(new_item)
+    return jsonify(new_item), 201
+
+@app.route("/api/items/<int:item_id>", methods=["PUT"])
+def update_item(item_id):
+    data = request.get_json()
+    for item in items:
+        if item["id"] == item_id:
+            item["name"] = data.get("name", item["name"])
+            item["desc"] = data.get("desc", item["desc"])
+            return jsonify(item)
+    return jsonify({"error": "Not found"}), 404
+
+@app.route("/api/items/<int:item_id>", methods=["DELETE"])
+def delete_item(item_id):
+    global items
+    items = [item for item in items if item["id"] != item_id]
+    return jsonify({"result": "deleted"})
+
+
+# ---------- Frontend ----------
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+# Serve static files (if any)
+@app.route("/static/<path:path>")
+def send_static(path):
+    return send_from_directory("static", path)
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
+```
+
+```html
+<!-- templates/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Simple CRUD</title>
+    <style>
+        body {font-family: Arial, sans-serif; margin: 2rem;}
+        table {border-collapse: collapse; width: 100%;}
+        th, td {border: 1px solid #ccc; padding: 8px; text-align: left;}
+        th {background: #f4f4f4;}
+    </style>
+</head>
+<body>
+    <h1>Items</h1>
+    <table id="itemsTable">
+        <thead>
+            <tr><th>ID</th><th>Name</th><th>Description</th><th>Actions</th></tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h2>Add New Item</h2>
+    <form id="addForm">
+        <input type="text" id="newName" placeholder="Name" required>
+        <input type="text" id="newDesc" placeholder="Description" required>
+        <button type="submit">Add</button>
+    </form>
+
+    <script>
+        const api = "/api/items";
+
+        async function loadItems() {
+            const resp = await fetch(api);
+            const data = await resp.json();
+            const tbody = document.querySelector("#itemsTable tbody");
+            tbody.innerHTML = "";
+            data.forEach(item => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${item.id}</td>
+                    <td><input value="${item.name}" data-id="${item.id}" class="name"></td>
+                    <td><input value="${item.desc}" data-id="${item.id}" class="desc"></td>
+                    <td>
+                        <button onclick="updateItem(${item.id})">Save</button>
+                        <button onclick="deleteItem(${item.id})">Delete</button>
+                    </td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function addItem(e) {
+            e.preventDefault();
+            const name = document.getElementById("newName").value;
+            const desc = document.getElementById("newDesc").value;
+            await fetch(api, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({name, desc})
+            });
+            document.getElementById("addForm").reset();
+            loadItems();
+        }
+
+        async function updateItem(id) {
+            const name = document.querySelector(`input.name[data-id='${id}']`).value;
+            const desc = document.querySelector(`input.desc[data-id='${id}']`).value;
+            await fetch(`${api}/${id}`, {
+                method: "PUT",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({name, desc})
+            });
+            loadItems();
+        }
+
+        async function deleteItem(id) {
+            await fetch(`${api}/${id}`, {method: "DELETE"});
+            loadItems();
+        }
+
+        document.getElementById("addForm").addEventListener("submit", addItem);
+        loadItems();
+    </script>
+</body>
+</html>
+```

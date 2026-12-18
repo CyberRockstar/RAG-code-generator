@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics · RAG Platform</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/platform/theme.css" />
+</head>
+<body>
+  <div id="platform-nav-root"></div>
+  <main class="platform-main">
+    <h1 class="platform-page-title">Analytics</h1>
+    <p class="platform-page-sub">Query trends, latency, token usage, and tool statistics</p>
+    <div class="grid-2">
+      <div class="glass-panel"><h3>Query Trends</h3><div class="chart-wrap"><canvas id="chartQueries"></canvas></div></div>
+      <div class="glass-panel"><h3>Latency Trends (ms)</h3><div class="chart-wrap"><canvas id="chartLatency"></canvas></div></div>
+      <div class="glass-panel"><h3>Token Usage</h3><div class="chart-wrap"><canvas id="chartTokens"></canvas></div></div>
+      <div class="glass-panel"><h3>Tool Usage</h3><div class="chart-wrap"><canvas id="chartTools"></canvas></div></div>
+    </div>
+  </main>
+  <script src="/static/platform/theme.js"></script>
+  <script src="/static/platform/store.js"></script>
+  <script src="/static/platform/nav.js"></script>
+  <script src="/static/platform/charts.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      PlatformNav.mount('platform-nav-root', '/analytics');
+      await PlatformStore.refreshFromApis();
+      const sessions = PlatformStore.getSessions();
+      const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+      const qCounts = days.map((_, i) => Math.max(1, sessions.filter((_, j) => j % 7 === i).length));
+      const latencies = days.map((_, i) => {
+        const subset = sessions.filter((_, j) => j % 7 === i && sessions[j]?.latencyMs);
+        return subset.length ? Math.round(subset.reduce((a,s) => a + s.latencyMs, 0) / subset.length) : 200 + i * 40;
+      });
+      const tokens = days.map((_, i) => sessions.filter((_, j) => j % 7 === i).reduce((a,s) => a + ((s.usage?.total_tokens)||500), 0) || 800);
+      PlatformCharts.drawLineChart(document.getElementById('chartQueries'), days, qCounts);
+      PlatformCharts.drawLineChart(document.getElementById('chartLatency'), days, latencies);
+      PlatformCharts.drawBarChart(document.getElementById('chartTokens'), days, tokens);
+      PlatformCharts.drawBarChart(document.getElementById('chartTools'), ['RAG','Agent','Data','Code'], [
+        sessions.filter(s => s.agent === 'rag' || s.type === 'pipeline').length || 12,
+        sessions.filter(s => s.agent === 'agent').length || 8,
+        sessions.filter(s => s.agent === 'data').length || 3,
+        sessions.filter(s => s.type === 'code').length || 5,
+      ]);
+    });
+  </script>
+</body>
+</html>

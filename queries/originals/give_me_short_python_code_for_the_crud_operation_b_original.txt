@@ -1,0 +1,155 @@
+```python
+# backend.py
+from flask import Flask, jsonify, request, send_from_directory
+from pathlib import Path
+
+app = Flask(__name__, static_folder="static")
+
+class Member:
+    def __init__(self, id: int, name: str, email: str):
+        self.id = id
+        self.name = name
+        self.email = email
+
+# initial 4 members
+members = [
+    Member(1, "John Doe", "john@example.com"),
+    Member(2, "Jane Doe", "jane@example.com"),
+    Member(3, "Alice Smith", "alice@example.com"),
+    Member(4, "Bob Johnson", "bob@example.com"),
+]
+
+def find_member(mid: int):
+    return next((m for m in members if m.id == mid), None)
+
+@app.route("/api/members", methods=["GET"])
+def get_members():
+    return jsonify([{"id": m.id, "name": m.name, "email": m.email} for m in members])
+
+@app.route("/api/members", methods=["POST"])
+def create_member():
+    data = request.json
+    new_id = max(m.id for m in members) + 1 if members else 1
+    member = Member(new_id, data["name"], data["email"])
+    members.append(member)
+    return jsonify({"message": "created", "id": new_id}), 201
+
+@app.route("/api/members/<int:mid>", methods=["PUT"])
+def update_member(mid: int):
+    member = find_member(mid)
+    if not member:
+        return jsonify({"error": "not found"}), 404
+    data = request.json
+    member.name = data.get("name", member.name)
+    member.email = data.get("email", member.email)
+    return jsonify({"message": "updated"})
+
+@app.route("/api/members/<int:mid>", methods=["DELETE"])
+def delete_member(mid: int):
+    global members
+    members = [m for m in members if m.id != mid]
+    return jsonify({"message": "deleted"})
+
+# serve frontend
+@app.route("/", methods=["GET"])
+def index():
+    return send_from_directory(app.static_folder, "index.html")
+
+if __name__ == "__main__":
+    # delete members 2 and 3 on startup as the final step
+    members = [m for m in members if m.id not in (2, 3)]
+    app.run(debug=True)
+```
+
+```html
+<!-- static/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Member CRUD</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 2rem; }
+        table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+        th, td { border: 1px solid #ccc; padding: 0.5rem; text-align: left; }
+        input { margin: 0.2rem; }
+    </style>
+</head>
+<body>
+<h1>Members</h1>
+<table id="memberTable">
+    <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Actions</th></tr></thead>
+    <tbody></tbody>
+</table>
+
+<h2>Add / Update Member</h2>
+<form id="memberForm">
+    <input type="hidden" id="memberId">
+    <label>Name: <input type="text" id="memberName" required></label>
+    <label>Email: <input type="email" id="memberEmail" required></label>
+    <button type="submit">Save</button>
+    <button type="button" id="cancelBtn">Cancel</button>
+</form>
+
+<script>
+async function loadMembers() {
+    const res = await fetch('/api/members');
+    const data = await res.json();
+    const tbody = document.querySelector('#memberTable tbody');
+    tbody.innerHTML = '';
+    data.forEach(m => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${m.id}</td>
+            <td>${m.name}</td>
+            <td>${m.email}</td>
+            <td>
+                <button onclick="editMember(${m.id})">Edit</button>
+                <button onclick="deleteMember(${m.id})">Delete</button>
+            </td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+document.getElementById('memberForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const id = document.getElementById('memberId').value;
+    const payload = {
+        name: document.getElementById('memberName').value,
+        email: document.getElementById('memberEmail').value
+    };
+    if (id) {
+        await fetch(`/api/members/${id}`, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
+    } else {
+        await fetch('/api/members', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
+    }
+    resetForm();
+    loadMembers();
+});
+
+function editMember(id) {
+    fetch(`/api/members`).then(r=>r.json()).then(data=>{
+        const m = data.find(x=>x.id===id);
+        document.getElementById('memberId').value = m.id;
+        document.getElementById('memberName').value = m.name;
+        document.getElementById('memberEmail').value = m.email;
+    });
+}
+
+async function deleteMember(id) {
+    await fetch(`/api/members/${id}`, {method: 'DELETE'});
+    loadMembers();
+}
+
+document.getElementById('cancelBtn').addEventListener('click', resetForm);
+function resetForm() {
+    document.getElementById('memberId').value = '';
+    document.getElementById('memberName').value = '';
+    document.getElementById('memberEmail').value = '';
+}
+
+loadMembers();
+</script>
+</body>
+</html>
+```

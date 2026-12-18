@@ -1,0 +1,34 @@
+```python
+def is_palindrome(s: str) -> bool:
+    """
+    Determine whether the given string is a palindrome.
+
+    This function:
+    - Removes all non‑alphanumeric characters.
+    - Converts the string to lowercase.
+    - Checks if the cleaned string reads the same forwards and backwards.
+
+    Args:
+        s: The input string to test.
+
+    Returns:
+        True if `s` is a palindrome, False otherwise.
+    """
+    # Keep only alphanumeric characters and normalize case
+    cleaned = ''.join(ch for ch in s if ch.isalnum()).lower()
+    # Compare the string to its reverse
+    return cleaned == cleaned[::-1]
+
+
+# Example usage
+if __name__ == "__main__":
+    test_cases = [
+        "A man, a plan, a canal: Panama",
+        "racecar",
+        "No lemon, no melon",
+        "Hello, World!"
+    ]
+
+    for txt in test_cases:
+        print(f"{txt!r} -> {is_palindrome(txt)}")
+```

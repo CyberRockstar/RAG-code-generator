@@ -1,0 +1,7 @@
+# Optional heavy dependencies for local Weaviate / embeddings / AutoGen
+-r requirements.txt
+weaviate-client>=4.0.0
+fastembed>=0.4.0
+sentence-transformers>=2.5.1
+pyautogen>=0.10.0
+autogen-ext[openai]>=0.7.5
