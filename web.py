@@ -359,9 +359,9 @@ def generate_code():
 
         language = payload.get("language", "").strip()
         lang_hint = f" in {language}" if language else ""
-        crud = bool(is_crud_query(description))
+        crud = (not language or language.lower() == "sql") and is_crud_query(description)
         desc_l = description.lower()
-        is_token_mgmt = any(
+        is_token_mgmt = language.lower() in ("", "python") and any(
             k in desc_l
             for k in (
                 "token management",
@@ -400,7 +400,7 @@ def generate_code():
 
         # Prefer RAG only when local code_examples can ground the answer.
         example_files = list(_CODE_EXAMPLES_DIR.glob("*.md")) + list(_CODE_EXAMPLES_DIR.glob("*.txt"))
-        if example_files:
+        if example_files and language.lower() in ("", "python"):
             try:
                 from delegate_to_rag_agent import delegate_to_rag_agent
                 rag_answer = delegate_to_rag_agent(query=prompt, docs_dir=str(_CODE_EXAMPLES_DIR), model=model)
@@ -425,7 +425,7 @@ def generate_code():
             if not text:
                 return "", ""
 
-            matches = re.findall(r"```([a-zA-Z0-9_-]*)\n([\s\S]*?)\n```", text)
+            matches = re.findall(r"```([a-zA-Z0-9_+#-]*)\n([\s\S]*?)\n```", text)
             if matches:
                 all_blocks: list[str] = []
                 py_blocks: list[str] = []
@@ -475,9 +475,11 @@ def generate_code():
             agent_used = "Direct Coding Agent"
             from RAG_groq import answer_with_groq_messages
             system_content = (
-                "You are an expert Python engineer. Return complete, correct, runnable code only. "
-                "Prefer a single ```python fenced block. Do not omit functions."
+                f"Write a complete runnable {language or 'Python'} program that implements the request. "
+                "Return a single fenced code block. Include the executable entry point for standalone programs."
             )
+            if language.lower() == "java":
+                system_content += " Use a single source file with class Main (package-private), a public static void main method, and no package statement."
             if is_token_mgmt:
                 system_content += (
                     " For token managers: usable=75% of model limit; split output vs history; "
@@ -521,7 +523,7 @@ def generate_code():
                 output = run_query(saved_path.name)
             except Exception as run_exc:
                 output = f"Execution error: {run_exc}"
-        elif py_code and ("if __name__" in py_code or "print(" in py_code) and "class " not in py_code[:200]:
+        elif not _IS_VERCEL and py_code and ("if __name__" in py_code or "print(" in py_code) and "class " not in py_code[:200]:
             # Only auto-run small scripts — never execute library/class modules.
             try:
                 from tool_executor import _tool_execute_python

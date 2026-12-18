@@ -8,6 +8,7 @@ import {
   CheckCircle2, XCircle, FileCode2, Command, ArrowUp, Plus,
   type LucideIcon,
 } from "lucide-react";
+import { canRun, runCode } from "@/lib/run-code";
 import { cn } from "@/lib/utils";
 import { generateCode, checkHealth, fetchCodeHistory, type CodeHistoryEntry } from "@/lib/api";
 
@@ -224,10 +225,19 @@ function greeting() {
   return "Good Evening";
 }
 
+const filenames: Record<string, string> = {
+  Python: "generated.py", Java: "Main.java", C: "generated.c", "C++": "generated.cpp",
+  TypeScript: "generated.ts", JavaScript: "generated.js", Go: "generated.go",
+  Rust: "generated.rs", SQL: "generated.sql",
+};
+
 function Workspace() {
   const [prompt, setPrompt] = useState("");
   const [language, setLanguage] = useState("Python");
   const [generating, setGenerating] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [codeLanguage, setCodeLanguage] = useState("Python");
+  const [hasGenerated, setHasGenerated] = useState(false);
   const [code, setCode] = useState(SAMPLE_CODE);
   const [genTime, setGenTime] = useState("—");
   const [genTokens, setGenTokens] = useState("—");
@@ -243,12 +253,20 @@ function Workspace() {
     return { chars, words, tokens };
   }, [prompt]);
 
+  const runGeneratedCode = async () => {
+    setRunning(true);
+    setExecOutput("Running on Wandbox…");
+    try { setExecOutput(await runCode(codeLanguage, code)); }
+    catch (error) { setExecOutput("Execution error: " + (error instanceof Error ? error.message : String(error))); }
+    finally { setRunning(false); }
+  };
+
   const insertTemplate = (tech: string) => {
     setPrompt(`Generate a production-ready ${tech} application with best practices, error handling, and comprehensive comments.`);
   };
 
   const generate = async () => {
-    if (!prompt.trim() || generating) return;
+    if (!prompt.trim() || generating || running) return;
     setGenerating(true);
     setGenError(null);
     startRef.current = performance.now();
@@ -258,10 +276,12 @@ function Workspace() {
       // Strip markdown fences if the backend wrapped the code
       const raw = result.code.replace(/^```[\w]*\n?/, "").replace(/\n?```$/, "");
       setCode(raw);
+      setCodeLanguage(language);
+      setHasGenerated(true);
       setGenTime(`${elapsed}s`);
       setGenTokens(String(Math.ceil(raw.length / 4)));
       setAgentUsed(result.agent || "Direct Coding Agent");
-      setExecOutput(result.output || "");
+      setExecOutput("");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Unknown error";
       setGenError(msg);
@@ -320,11 +340,12 @@ function Workspace() {
               <Sparkles className="h-3.5 w-3.5 text-purple-glow" /> Prompt
             </div>
             <select
+              disabled={generating || running}
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
               className="rounded-md border border-border bg-background px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-purple/40"
             >
-              {["Python","TypeScript","JavaScript","Go","Rust","Java","SQL"].map((l) => (
+              {["Python","TypeScript","JavaScript","Go","Rust","Java","C","C++","SQL"].map((l) => (
                 <option key={l}>{l}</option>
               ))}
             </select>
@@ -350,7 +371,7 @@ function Workspace() {
 
           <motion.button
             onClick={generate}
-            disabled={generating || !prompt.trim()}
+            disabled={generating || running || !prompt.trim()}
             whileTap={{ scale: 0.98 }}
             className={cn(
               "mt-3 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold text-white transition-all",
@@ -383,16 +404,16 @@ function Workspace() {
                 <span className="h-2.5 w-2.5 rounded-full bg-success/70" />
               </div>
               <div className="ml-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <FileCode2 className="h-3.5 w-3.5" /> generated.py
+                <FileCode2 className="h-3.5 w-3.5" /> {filenames[codeLanguage]}
               </div>
             </div>
             <div className="flex items-center gap-2">
               <button
-                onClick={generate}
-                disabled={generating || !code}
+                onClick={runGeneratedCode}
+                disabled={generating || running || !hasGenerated || !canRun(codeLanguage)}
                 className="flex items-center gap-1.5 rounded-lg bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/30 transition-all disabled:opacity-50"
               >
-                <Play className="h-3 w-3 fill-current" /> Run Code
+                <Play className="h-3 w-3 fill-current" /> {running ? "Running…" : "Run Code"}
               </button>
               {[Search, Copy, Download, Maximize2].map((Icon, i) => (
                 <button
@@ -423,6 +444,7 @@ function Workspace() {
               </code>
             </pre>
           </div>
+          {hasGenerated && canRun(codeLanguage) && <p className="px-4 py-2 text-xs text-muted-foreground">Run Code sends the displayed source to Wandbox for execution.</p>}
           {execOutput && (
             <div className="border-t border-border bg-black/40 p-4 font-mono text-xs">
               <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
@@ -447,7 +469,7 @@ function Workspace() {
             <Stat label="Tokens" value={genTokens} />
             <Stat label="Gen Time" value={genTime} />
             <Stat label="Size" value={code.length > 0 ? `${(code.length / 1024).toFixed(1)} KB` : "—"} />
-            <Stat label="Language" value={language} />
+            <Stat label="Language" value={codeLanguage} />
             <Stat label="Model" value="Llama 3.1" />
             <Stat label="Agent" value={agentUsed} />
           </div>
